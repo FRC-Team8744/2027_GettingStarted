@@ -14,6 +14,7 @@ import org.wpilib.system.Timer;
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.Follower;
+import com.ctre.phoenix6.hardware.Pigeon2;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
@@ -26,21 +27,59 @@ import org.wpilib.hardware.bus.*;
  * this project, you must also update the manifest file in the resource directory.
  */
 public class Robot extends TimedRobot {
+  // Move to constants
+  private static final int PIGEON2_kIMU_CAN_ID = 13;
+
   private final CANBus canDrive = new CANBus(CANPort.CAN_S1);
-  private final TalonFX leftDrive = new TalonFX(3, canDrive);
-  private final TalonFX rightDrive = new TalonFX(4, canDrive);
-  private final TalonFX leftFollower = new TalonFX(2, canDrive);
-  private final TalonFX rightFollower = new TalonFX(1, canDrive);
+  private TalonFX leftDrive;
+  private TalonFX rightDrive;
+  private TalonFX leftFollower;
+  private TalonFX rightFollower;
 
   // private final PWMSparkMax leftDrive = new PWMSparkMax(0);
   // private final PWMSparkMax rightDrive = new PWMSparkMax(1);
-  private final DifferentialDrive robotDrive =
-      new DifferentialDrive(leftDrive::setThrottle, rightDrive::setThrottle);
+  private DifferentialDrive robotDrive;
   private final Gamepad controller = new Gamepad(0);
   private final Timer timer = new Timer();
 
+  private Pigeon2 m_imu;
+
   /** Called once at the beginning of the robot program. */
   public Robot() {
+
+  }
+
+  /** This function is run once each time the robot enters autonomous mode. */
+  @Override
+  public void autonomousInit() {
+    timer.restart();
+  }
+
+  /** This function is called periodically during autonomous. */
+  @Override
+  public void autonomousPeriodic() {
+    // Drive for 2 seconds
+    // if (timer.get() < 2.0) {
+    //   // Drive forwards half velocity, make sure to turn input squaring off
+    //   robotDrive.arcadeDrive(0.5, 0.0, false);
+    // } else {
+    //   robotDrive.arcadeDrive(0.0, 0.0, false); // stop robot
+    // }
+  }
+
+  /** This function is called once each time the robot enters teleoperated mode. */
+  @Override
+  public void teleopInit() {
+    leftDrive = new TalonFX(3, canDrive);
+    rightDrive = new TalonFX(4, canDrive);
+    leftFollower = new TalonFX(2, canDrive);
+    rightFollower = new TalonFX(1, canDrive);
+
+  // private final PWMSparkMax leftDrive = new PWMSparkMax(0);
+  // private final PWMSparkMax rightDrive = new PWMSparkMax(1);
+    robotDrive =
+      new DifferentialDrive(leftDrive::setThrottle, rightDrive::setThrottle);
+
     // We need to invert one side of the drivetrain so that positive voltages
     // result in both sides moving forward. Depending on how your robot's
     // gearbox is constructed, you might have to invert the left side instead.
@@ -67,28 +106,6 @@ public class Robot extends TimedRobot {
 
   }
 
-  /** This function is run once each time the robot enters autonomous mode. */
-  @Override
-  public void autonomousInit() {
-    timer.restart();
-  }
-
-  /** This function is called periodically during autonomous. */
-  @Override
-  public void autonomousPeriodic() {
-    // Drive for 2 seconds
-    // if (timer.get() < 2.0) {
-    //   // Drive forwards half velocity, make sure to turn input squaring off
-    //   robotDrive.arcadeDrive(0.5, 0.0, false);
-    // } else {
-    //   robotDrive.arcadeDrive(0.0, 0.0, false); // stop robot
-    // }
-  }
-
-  /** This function is called once each time the robot enters teleoperated mode. */
-  @Override
-  public void teleopInit() {}
-
   /** This function is called periodically during teleoperated mode. */
   @Override
   public void teleopPeriodic() {
@@ -97,7 +114,9 @@ public class Robot extends TimedRobot {
 
   /** This function is called once each time the robot enters utility mode. */
   @Override
-  public void utilityInit() {}
+  public void utilityInit() {
+    m_imu = new Pigeon2(PIGEON2_kIMU_CAN_ID, canDrive);
+  }
 
   /** This function is called periodically during utility mode. */
   @Override
